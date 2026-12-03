@@ -7,11 +7,19 @@ const vm = require("node:vm");
 test("listener page handles live metadata and playback failures", async () => {
   const nodes = new Map();
   const document = {
+    createElement() {
+      return {
+        children: [],
+        append(...children) { this.children.push(...children); },
+      };
+    },
     querySelector(selector) {
       if (!nodes.has(selector)) {
         const classes = new Set();
         nodes.set(selector, {
           textContent: "", handlers: {},
+          children: [],
+          prepend(child) { this.children.unshift(child); },
           addEventListener(name, handler) { this.handlers[name] = handler; },
           classList: {
             add(name) { classes.add(name); },
@@ -27,13 +35,16 @@ test("listener page handles live metadata and playback failures", async () => {
   const audio = document.querySelector("#audio");
   audio.paused = true;
   audio.error = null;
+  audio.volume = 1;
+  audio.muted = false;
   audio.play = async () => {
     audio.error = null;
     audio.paused = false;
     audio.handlers.play();
     audio.handlers.playing();
   };
-  audio.pause = () => { audio.paused = true; audio.handlers.pause(); };
+  // load() can cancel the browser's queued pause event.
+  audio.pause = () => { audio.paused = true; };
   audio.load = () => {};
   let source = { listenurl: "http://icecast:8000/radio.mp3", server_name: "Test Station", title: "<b>Song</b>", artist: "Artist", listeners: 3 };
   let poll;
@@ -52,22 +63,43 @@ test("listener page handles live metadata and playback failures", async () => {
   assert.equal(text("#broadcast-status"), "On air");
   assert.equal(pollDelay, 15000);
 
+  const volume = document.querySelector("#volume");
+  assert.equal(volume.value, 100);
+  volume.value = 35;
+  volume.handlers.input();
+  assert.equal(audio.volume, .35);
+  const mute = document.querySelector("#mute-button");
+  mute.handlers.click();
+  assert.equal(audio.muted, true);
+  audio.handlers.volumechange();
+  assert.equal(mute.textContent, "Unmute");
+  volume.value = 70;
+  volume.handlers.input();
+  assert.equal(audio.volume, .7);
+  assert.equal(audio.muted, false);
+
   source = { ...source, title: "Test Station", artist: "" };
   await poll();
   assert.equal(text("#track-title"), "Test Station");
-  assert.equal(text("#track-detail"), "Live from our independent station.");
+  assert.equal(text("#track-detail"), "");
   source = { ...source, title: "Back to music", artist: "Artist" };
   await poll();
   assert.equal(text("#track-title"), "Back to music");
   assert.equal(text("#track-detail"), "Artist");
+  const recent = document.querySelector("#recent-tracks");
+  assert.deepEqual(recent.children.map(({ children }) => children.map(({ textContent }) => textContent)), [["<b>Song</b>", "Artist"]]);
 
   const click = document.querySelector("#play-button").handlers.click;
   await click();
   assert.equal(audio.src, "/radio.mp3");
   assert.equal(text("#play-label"), "Pause radio");
+  assert.equal(text("#player-message"), "");
+  audio.handlers.waiting();
+  assert.equal(text("#player-message"), "Buffering…");
   await click();
   assert.equal(audio.paused, true);
   assert.equal(text("#play-label"), "Listen live");
+  assert.equal(text("#player-message"), "");
 
   audio.error = new Error("Connection lost");
   audio.paused = false;
@@ -79,8 +111,10 @@ test("listener page handles live metadata and playback failures", async () => {
   source = [source];
   await poll();
   assert.equal(text("#broadcast-status"), "On air");
+  assert.equal(recent.children.length, 1);
   source = undefined;
   await poll();
   assert.equal(text("#broadcast-status"), "Off air");
+  assert.equal(text("#track-title"), "Stream unavailable");
   assert.equal(text("#listeners"), "Live listeners: —");
 });

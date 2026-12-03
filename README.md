@@ -2,7 +2,7 @@
 
 A self-hosted radio station: Icecast streams MP3, Liquidsoap rotates your music,
 a Rust CLI manages it, and a lightweight webpage lets people listen.
-The page uses ivory, charcoal, and burnt orange. No frontend build step.
+The listener page has no frontend build step.
 
 ## Start
 
@@ -22,6 +22,14 @@ Only stream music you have permission to broadcast.
 
 If you prefer not to install the CLI, use `cargo run -- <command>`.
 Keep running commands from this project directory.
+
+## Develop the listener page
+
+Run `just dev` and open **http://localhost:8081**. The command initializes
+missing station files and starts a separate Compose project with the same music
+library. The listener page and Icecast admin port (`8001`) bind to localhost.
+Refresh the browser after editing `web/`. Press Ctrl+C to stop the development
+station.
 
 ## Manage live playback
 

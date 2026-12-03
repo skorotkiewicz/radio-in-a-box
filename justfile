@@ -13,6 +13,12 @@ build-all:
 run *args:
     cargo run --all-features -- {{ args }}
 
+# Start the local development station in the foreground.
+dev:
+    cargo run --locked --quiet -- init
+    @echo 'Listener page: http://localhost:8081'
+    RADIO_BIND=127.0.0.1 RADIO_PORT=8081 ICECAST_PORT=8001 docker compose -f compose.yaml --project-name radio-ui-dev up --build
+
 fmt:
     cargo fmt
     cargo clippy --all-targets --all-features -- -D warnings

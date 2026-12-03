@@ -4,39 +4,114 @@ const audio = document.querySelector("#audio");
 const player = document.querySelector("#player");
 const button = document.querySelector("#play-button");
 const message = document.querySelector("#player-message");
+const volume = document.querySelector("#volume");
+const mute = document.querySelector("#mute-button");
+const copy = document.querySelector("#copy-button");
+const recent = document.querySelector("#recent-tracks");
+let lastTrack;
 
 function syncPlayback() {
   const playing = !audio.paused && !audio.error;
-  player.classList.toggle("playing", playing);
   document.querySelector("#play-icon").textContent = playing ? "Ⅱ" : "▶";
   document.querySelector("#play-label").textContent = playing ? "Pause radio" : "Listen live";
+}
+
+function syncPause() {
+  player.classList.remove("playing");
+  message.textContent = "";
+  syncPlayback();
 }
 
 button.addEventListener("click", async () => {
   if (!audio.paused && !audio.error) {
     audio.pause();
     audio.load();
+    syncPause();
     return;
   }
   // Reconnect at the live edge instead of replaying a paused buffer.
   audio.src = "/radio.mp3";
-  message.textContent = "Finding the signal…";
+  message.textContent = "Connecting to the stream…";
   try {
     await audio.play();
-  } catch {
-    message.textContent = "Couldn't connect. The station may be offline. Please try again.";
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      message.textContent = "Couldn't connect. Try again.";
+    }
     syncPlayback();
   }
 });
 
 audio.addEventListener("play", syncPlayback);
-audio.addEventListener("pause", syncPlayback);
-audio.addEventListener("playing", () => { message.textContent = "You're tuned in. Enjoy the ride."; });
-audio.addEventListener("waiting", () => { message.textContent = "Buffering the live stream…"; });
+audio.addEventListener("pause", syncPause);
+audio.addEventListener("playing", () => {
+  player.classList.add("playing");
+  message.textContent = "";
+});
+audio.addEventListener("waiting", () => {
+  player.classList.remove("playing");
+  message.textContent = "Buffering…";
+});
 audio.addEventListener("error", () => {
-  message.textContent = "The signal is unavailable. Press Listen live to reconnect.";
+  player.classList.remove("playing");
+  message.textContent = "Stream disconnected. Press Listen live to reconnect.";
   syncPlayback();
 });
+
+function syncVolume() {
+  volume.value = Math.round(audio.volume * 100);
+  mute.textContent = audio.muted ? "Unmute" : "Mute";
+}
+
+// Some mobile browsers let listeners adjust playback volume only on the device.
+const initialVolume = audio.volume;
+const testVolume = initialVolume === .5 ? 1 : .5;
+audio.volume = testVolume;
+document.querySelector("#volume-control").hidden = audio.volume !== testVolume;
+audio.volume = initialVolume;
+volume.addEventListener("input", () => {
+  audio.volume = Number(volume.value) / 100;
+  audio.muted = false;
+});
+mute.addEventListener("click", () => { audio.muted = !audio.muted; });
+audio.addEventListener("volumechange", syncVolume);
+syncVolume();
+
+if (globalThis.navigator?.clipboard) {
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    const feedback = document.querySelector("#copy-message");
+    try {
+      await navigator.clipboard.writeText(document.querySelector("#stream-link").href);
+      feedback.textContent = "Stream link copied.";
+    } catch {
+      feedback.textContent = "Couldn't copy. Use the MP3 stream link.";
+    }
+  });
+}
+
+button.hidden = false;
+document.querySelector("#player-controls").hidden = false;
+audio.hidden = true;
+
+function rememberTrack(title, artist) {
+  if (lastTrack?.title === title && lastTrack.artist === artist) return;
+  if (lastTrack) {
+    const item = document.createElement("li");
+    const track = document.createElement("strong");
+    track.textContent = lastTrack.title;
+    item.append(track);
+    if (lastTrack.artist) {
+      const byline = document.createElement("span");
+      byline.textContent = lastTrack.artist;
+      item.append(byline);
+    }
+    recent.prepend(item);
+    if (recent.children.length > 6) recent.lastElementChild.remove();
+    document.querySelector("#recent").hidden = false;
+  }
+  lastTrack = { title, artist };
+}
 
 async function refreshStation() {
   const status = document.querySelector("#broadcast-status");
@@ -52,18 +127,23 @@ async function refreshStation() {
     if (!source) throw new Error("Stream offline");
     status.textContent = "On air";
     status.classList.add("online");
+    status.classList.remove("offline");
     const name = source.server_name || "My Radio";
     document.querySelector("#station-name").textContent = name;
-    document.title = `${name} · Independent radio`;
-    title.textContent = source.title || "Between records";
-    document.querySelector("#track-detail").textContent = source.artist || "Live from our independent station.";
+    document.title = `${name} · Live radio`;
+    const track = source.title || "";
+    const artist = source.artist || "";
+    title.textContent = track || "Live stream";
+    document.querySelector("#track-detail").textContent = artist;
+    if (track && (artist || track !== name)) rememberTrack(track, artist);
     const listeners = Number(source.listeners);
     document.querySelector("#listeners").textContent = `Live listeners: ${Number.isFinite(listeners) ? listeners : "—"}`;
   } catch {
     status.textContent = "Off air";
     status.classList.remove("online");
-    title.textContent = "The signal will be back";
-    document.querySelector("#track-detail").textContent = "Try tuning in again in a little while.";
+    status.classList.add("offline");
+    title.textContent = "Stream unavailable";
+    document.querySelector("#track-detail").textContent = "Try again in a moment.";
     document.querySelector("#listeners").textContent = "Live listeners: —";
   } finally {
     setTimeout(refreshStation, 15000);
