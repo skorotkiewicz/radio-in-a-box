@@ -23,6 +23,15 @@ Only stream music you have permission to broadcast.
 If you prefer not to install the CLI, use `cargo run -- <command>`.
 Keep running commands from this project directory.
 
+## Share the station
+
+Open `/about.html` for a single-file introduction to **my gen music :3**. It
+links to the public station and direct MP3 stream, and has no script, font, or
+image dependencies. The main player at `/` is unchanged. For another station,
+edit the name and public URLs in `web/about.html`. If you change the embedded
+stylesheet, update its `style-src` SHA-256 hash in `docker/nginx.conf` before
+reloading nginx.
+
 ## Develop the listener page
 
 Run `just dev` and open **http://localhost:8081**. The command initializes

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f9">
+  <meta name="description" content="My original songs, made with AI and broadcast on an independent internet radio station. Listen live at radio.sekor.eu.org.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="my gen music :3 · About the station">
+  <meta property="og:description" content="My original songs, made with AI. Tune in live and see what's playing.">
+  <meta property="og:url" content="https://radio.sekor.eu.org/about.html">
+  <link rel="canonical" href="https://radio.sekor.eu.org/about.html">
+  <title>my gen music :3 · About the station</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f7f9;
+      --ink: #171c24;
+      --soft: #505b6d;
+      --rule: #c8cfd9;
+      --blue: #2148a8;
+      --muted-on-blue: #dce5ff;
+      font: 1rem/1.5 system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; text-underline-offset: .22em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    .page { width: min(69rem, 100% - clamp(2rem, 9vw, 8rem)); margin-inline: auto; }
+    .masthead, footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+    .masthead { min-height: 5rem; border-bottom: 1px solid var(--rule); }
+    .brand { display: inline-flex; gap: .65rem; align-items: center; font-weight: 720; text-decoration: none; }
+    .brand-icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; background: var(--blue); color: white; border-radius: 4px; }
+    .nav-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--blue); font-size: .88rem; font-weight: 680; }
+    main { padding-block: clamp(2.4rem, 6.8vw, 5.3rem) clamp(2.5rem, 6vw, 4.75rem); }
+    .intro { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(16rem, .8fr); gap: clamp(1.7rem, 6vw, 5.4rem); align-items: center; }
+    h1 { margin: 0; max-width: 10ch; font-size: clamp(3rem, 7.1vw, 6.5rem); font-weight: 740; line-height: .96; letter-spacing: -.075em; text-wrap: balance; }
+    .intro p { max-width: 31rem; margin: 1.25rem 0 0; color: var(--soft); font-size: clamp(1.05rem, 1.9vw, 1.31rem); }
+    .tune-in { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 1rem; padding: clamp(1.2rem, 3.5vw, 2.3rem); background: var(--blue); color: white; }
+    .tune-icon { grid-column: 1 / -1; width: 100%; max-width: 13rem; height: auto; margin: .15rem 0 clamp(.2rem, 2vw, 1.2rem); color: var(--muted-on-blue); }
+    .tune-copy { min-width: 0; }
+    .tune-in h2 { margin: 0; font-size: clamp(1.45rem, 2.65vw, 2.35rem); line-height: 1.1; letter-spacing: -.045em; }
+    .tune-in p { margin: .5rem 0 0; font-size: .85rem; color: var(--muted-on-blue); overflow-wrap: anywhere; }
+    .listen { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .5rem .85rem; color: var(--blue); background: white; border: 2px solid white; border-radius: 4px; text-decoration: none; font-size: .88rem; font-weight: 720; white-space: nowrap; }
+    .listen:hover { background: var(--muted-on-blue); border-color: var(--muted-on-blue); }
+    .listen:focus-visible { outline-color: white; }
+    .details { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(16rem, .8fr); gap: clamp(1.25rem, 6vw, 5.4rem); border-top: 1px solid var(--rule); padding-top: 1.45rem; margin-top: clamp(2.25rem, 6vw, 4.5rem); }
+    .details h2 { margin: 0 0 .45rem; font-size: 1.17rem; letter-spacing: -.02em; }
+    .details p { max-width: 37ch; margin: 0; color: var(--soft); font-size: .95rem; }
+    .details a { color: var(--blue); font-weight: 650; }
+    footer { border-top: 1px solid var(--rule); padding-block: 1rem 1.65rem; color: var(--soft); font-size: .83rem; }
+    @media (max-width: 720px) {
+      .masthead { min-height: 4rem; }
+      .intro { grid-template-columns: minmax(0, 1fr); }
+      h1 { max-width: 11ch; }
+      .details { gap: 1.15rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 460px) {
+      .tune-in { grid-template-columns: minmax(0, 1fr); }
+      .listen { justify-self: start; }
+      .tune-icon { max-width: 10rem; }
+      .details { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <a class="brand" href="https://radio.sekor.eu.org/">
+        <span class="brand-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 10v4m4-8v12m4-15v18m4-13v8m4-6v4"/></svg></span>
+        <span>my gen music :3</span>
+      </a>
+      <a class="nav-link" href="https://radio.sekor.eu.org/">Open the player <span aria-hidden="true">&nbsp;↗</span></a>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="station-title">
+        <div>
+          <h1 id="station-title">My songs, on the radio.</h1>
+          <p>Hi! I make songs with AI and play them here, on my own internet radio station. Come listen to whatever’s on.</p>
+        </div>
+        <div class="tune-in">
+          <svg class="tune-icon" viewBox="0 0 220 65" fill="none" aria-hidden="true">
+            <path d="M0 32.5h220" stroke="currentColor" opacity=".45"/>
+            <path d="M8 27v11m13-17v23m13-15v7m13-22v37m13-30v23m13-40v57m13-50v43m13-32v21m13-29v37m13-24v11m13-25v39m13-31v23m13-16v9m13-16v23m13-19v15m13-11v7" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <div class="tune-copy"><h2>Listen live</h2><p>radio.sekor.eu.org</p></div>
+          <a class="listen" href="https://radio.sekor.eu.org/#player"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.2a.5.5 0 0 1 .8-.4l8.4 5.8a.5.5 0 0 1 0 .8l-8.4 5.8a.5.5 0 0 1-.8-.4z"/></svg> Tune in</a>
+        </div>
+      </section>
+
+      <div class="details">
+        <section aria-labelledby="playing-title">
+          <h2 id="playing-title">What did I just hear?</h2>
+          <p>The player shows the track on air and the last six songs the station played, even if you just tuned in.</p>
+        </section>
+        <section aria-labelledby="mp3-title">
+          <h2 id="mp3-title">Listen in your own player</h2>
+          <p>Use the <a href="https://radio.sekor.eu.org/radio.mp3">direct MP3 stream</a> in VLC, mpv, or any app that plays internet radio.</p>
+        </section>
+      </div>
+    </main>
+
+    <footer><span>my gen music :3</span><span>Independent internet radio</span></footer>
+  </div>
+</body>
+</html>
