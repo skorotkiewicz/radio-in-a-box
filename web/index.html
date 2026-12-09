@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2437e6">
+  <meta name="theme-color" content="#f2eee5">
   <meta name="description" content="Listen to live radio and see what's playing.">
   <title>My Radio · Live radio</title>
   <link rel="stylesheet" href="/style.css">
@@ -13,46 +13,48 @@
   <a class="skip-link" href="#player">Skip to player</a>
   <div class="page">
     <header class="masthead">
-      <h1 class="station">
-        <a class="brand" href="/">
-          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span id="station-name">My Radio</span>
-        </a>
-      </h1>
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span><strong id="station-name">My Radio</strong><small>INTERNET RADIO</small></span>
+      </a>
       <a class="stream-link" id="stream-link" href="/radio.mp3">MP3 stream <span aria-hidden="true">↗</span></a>
     </header>
 
     <main>
+      <div class="intro">
+        <p class="eyebrow"><span></span> THE LISTENING ROOM</p>
+        <h1>Tune <em>in.</em></h1>
+        <p>Pick up the live broadcast, right where it is.</p>
+      </div>
       <section class="player" id="player" aria-label="Live radio player" tabindex="-1">
         <div class="player-header">
           <span id="broadcast-status" role="status">Ready</span>
           <span id="listeners">Live listeners: —</span>
         </div>
 
-        <div class="dial" aria-hidden="true">
-          <div class="dial-scale">
-            <span class="dial-marker"></span>
-            <span class="dial-needle"></span>
-          </div>
-        </div>
-
         <div class="deck">
-          <button id="play-button" type="button" hidden>
-            <span id="play-icon" aria-hidden="true">▶</span>
-            <span id="play-label" class="visually-hidden">Listen live</span>
-          </button>
           <div class="now-playing">
-            <p class="track-label">Now playing</p>
+            <p class="track-label">NOW PLAYING</p>
             <h2 id="track-title" aria-live="polite">Waiting for the stream</h2>
             <p id="track-detail"></p>
+            <button id="play-button" type="button" hidden>
+              <span class="play-disc" id="play-icon" aria-hidden="true">▶</span>
+              <span id="play-label">Listen live</span>
+            </button>
           </div>
-          <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="signal" aria-hidden="true">
+            <div class="signal-face"><div class="signal-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <span class="signal-caption">SIGNAL MONITOR</span>
+          </div>
         </div>
 
         <div class="player-controls" id="player-controls" hidden>
           <button id="mute-button" type="button">Mute</button>
-          <label class="volume" id="volume-control" hidden>Volume <input id="volume" type="range" min="0" max="100"></label>
-          <button class="copy-button" id="copy-button" type="button" hidden>Copy stream link</button>
+          <label class="volume" id="volume-control" hidden><span>Volume</span><input id="volume" type="range" min="0" max="100"></label>
+          <button class="copy-button" id="copy-button" type="button" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 0 0 6 .5l3-3a4 4 0 1 0-5.7-5.7l-1.6 1.6m.3 3.6a4 4 0 0 0-6-.5l-3 3a4 4 0 1 0 5.7 5.7l1.6-1.6"/></svg>
+            Copy stream link
+          </button>
         </div>
         <p class="player-message" id="player-message" role="status"></p>
         <p class="player-message" id="copy-message" role="status"></p>
@@ -63,10 +65,12 @@
       </section>
 
       <section class="recent" id="recent" aria-labelledby="recent-heading" hidden>
+        <p class="eyebrow"><span></span> RECENT TRACKS</p>
         <h2 id="recent-heading">Earlier on air</h2>
         <ol id="recent-tracks"></ol>
       </section>
     </main>
+    <footer class="page-footer"><span><i></i> LIVE INTERNET RADIO</span><span>Play here or <a href="/radio.mp3">open the direct stream</a>.</span></footer>
   </div>
 </body>
 </html>
