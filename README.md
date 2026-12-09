@@ -111,6 +111,13 @@ separate lists. History starts when you upgrade, survives ordinary restarts
 and `docker compose down`, and is deleted by `docker compose down -v`.
 The listener page reads `/history.json` from the same origin as the stream.
 
+Recent titles that uniquely match a public song in Sleeve Notes open that
+song in a new tab. The browser reads the published catalog once per page load,
+separately from history. Missing, ambiguous, and non-public matches remain
+plain text. To enable the links on an existing deployment, update the web
+files and reload nginx (`docker compose exec web nginx -s reload`), so the
+browser policy allows the catalog request.
+
 ## Station settings
 
 `radio init` creates `.env` with three independent random passwords. It never

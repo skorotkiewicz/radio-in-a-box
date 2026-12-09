@@ -55,13 +55,25 @@ test("listener page handles live metadata and playback failures", async () => {
     start() { signalEvents.push("start"); },
     stop() { signalEvents.push("stop"); },
   };
+  const firstId = "0d158d08-9bb0-4b20-aefd-28cd0800c024";
+  const secondId = "0b2f1100-493a-44f7-be99-1d380c465538";
+  let finishCatalog;
+  const catalog = new Promise((resolve) => { finishCatalog = resolve; });
+  let catalogRequests = 0;
   let poll;
   let pollDelay;
   const context = vm.createContext({
     document, URL, AbortSignal, radioSignal,
-    fetch: async (url) => url === "/history.json"
-      ? { ok: history !== undefined, json: async () => history }
-      : { ok: true, json: async () => ({ icestats: { source } }) },
+    fetch: async (url, options) => {
+      if (url === "https://sekor.eu.org/corpusant-riffusion/songs.json") {
+        catalogRequests++;
+        assert.equal(options.credentials, "omit");
+        return catalog;
+      }
+      if (url === "/history.json") return { ok: history !== undefined, json: async () => history };
+      assert.equal(url, "/status-json.xsl");
+      return { ok: true, json: async () => ({ icestats: { source } }) };
+    },
     setTimeout: (handler, delay) => { poll = handler; pollDelay = delay; },
   });
   vm.runInContext(fs.readFileSync(`${__dirname}/../web/app.js`, "utf8"), context);
@@ -160,13 +172,35 @@ test("listener page handles live metadata and playback failures", async () => {
   assert.equal(text("#listeners"), "Live listeners: —");
   assert.equal(recent.children.length, 6);
 
-  history = { current: false, tracks: [["Do Nothing With Me", ""], ["Do Nothing With Me (V2)", ""]] };
+  history = { current: false, tracks: [
+    ["Do Nothing With Me", ""], ["Wrong Side of Zero", ""], ["Same title", ""],
+    ["Private song", ""], ["Unknown song", ""], ["Invalid ID", ""],
+  ] };
   await poll();
-  const link = recent.children[0].children[0].children[0];
-  assert.equal(link.tagName, "a");
-  assert.equal(link.textContent, "Do Nothing With Me");
-  assert.equal(link.href, "https://sekor.eu.org/corpusant-riffusion/?id=0d158d08-9bb0-4b20-aefd-28cd0800c024");
-  assert.equal(link.target, "_blank");
-  assert.equal(recent.children[1].children[0].textContent, "Do Nothing With Me (V2)");
-  assert.equal(recent.children[1].children[0].children.length, 0);
+  assert.equal(recent.children[0].children[0].textContent, "Do Nothing With Me");
+  assert.equal(recent.children[1].children[0].textContent, "Wrong Side of Zero");
+  finishCatalog({ ok: true, json: async () => ({ clips: [
+    { title: "Do Nothing With Me", id: firstId, privacy: "public" },
+    { title: "Wrong Side of Zero ", id: secondId, privacy: "public" },
+    { title: "Same title", id: firstId, privacy: "public" },
+    { title: "Same title", id: secondId, privacy: "unlisted" },
+    { title: "Private song", id: secondId, privacy: "private" },
+    { title: "Invalid ID", id: "unexpected", privacy: "public" },
+  ] }) });
+  await new Promise(setImmediate);
+  for (const [i, id] of [firstId, secondId].entries()) {
+    const link = recent.children[i].children[0].children[0];
+    assert.equal(link.tagName, "a");
+    assert.equal(link.textContent, history.tracks[i][0]);
+    assert.equal(link.href, `https://sekor.eu.org/corpusant-riffusion/?id=${id}`);
+    assert.equal(link.target, "_blank");
+    assert.equal(link.rel, "noopener noreferrer");
+  }
+  for (const [i, child] of recent.children.entries()) {
+    if (i < 2) continue;
+    assert.equal(child.children[0].textContent, history.tracks[i][0]);
+    assert.equal(child.children[0].children.length, 0);
+  }
+  await poll();
+  assert.equal(catalogRequests, 1);
 });

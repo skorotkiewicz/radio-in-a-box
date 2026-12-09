@@ -7,7 +7,11 @@ const volume = document.querySelector("#volume");
 const mute = document.querySelector("#mute-button");
 const copy = document.querySelector("#copy-button");
 const recent = document.querySelector("#recent-tracks");
+const archiveUrl = "https://sekor.eu.org/corpusant-riffusion/";
+const clipId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 let lastHistory;
+let historyRows = null;
+let replayIds = new Map();
 
 function syncPlayback() {
   const playing = !audio.paused && !audio.error;
@@ -95,6 +99,64 @@ button.hidden = false;
 document.querySelector("#player-controls").hidden = false;
 audio.hidden = true;
 
+function titleKey(title) {
+  return title.trim().normalize("NFC");
+}
+
+async function loadReplayIds() {
+  try {
+    const response = await fetch(new URL("songs.json", archiveUrl).href, {
+      credentials: "omit", signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (!Array.isArray(data?.clips)) return;
+    const index = new Map();
+    for (const clip of data.clips) {
+      if (typeof clip?.title !== "string") continue;
+      const key = titleKey(clip.title);
+      if (!key) continue;
+      // A repeated title is ambiguous even if only one version is public.
+      const id = clip.privacy === "public" && typeof clip.id === "string" && clip.id.length === 36 && clipId.test(clip.id)
+        ? clip.id : null;
+      index.set(key, index.has(key) ? null : id);
+    }
+    replayIds = index;
+    renderHistory();
+  } catch {
+    // History and playback still work when the archive is unavailable.
+  }
+}
+
+function renderHistory() {
+  if (!historyRows) return;
+  const rows = historyRows.map(([title, artist]) => [title, artist, replayIds.get(titleKey(title))]);
+  const snapshot = JSON.stringify(rows);
+  if (snapshot === lastHistory) return;
+  recent.replaceChildren(...rows.map(([title, artist, id]) => {
+    const item = document.createElement("li");
+    const track = document.createElement("strong");
+    if (id) {
+      const link = document.createElement("a");
+      link.href = `${archiveUrl}?id=${id}`;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = title;
+      track.append(link);
+    } else {
+      track.textContent = title;
+    }
+    item.append(track);
+    if (artist) {
+      const byline = document.createElement("span");
+      byline.textContent = artist;
+      item.append(byline);
+    }
+    return item;
+  }));
+  lastHistory = snapshot;
+}
+
 async function refreshHistory() {
   const empty = document.querySelector("#recent-empty");
   try {
@@ -103,35 +165,11 @@ async function refreshHistory() {
     const { current, tracks } = await response.json();
     if (typeof current !== "boolean" || !Array.isArray(tracks)) throw new Error("Invalid history");
     const start = current ? 1 : 0;
-    const rows = tracks.slice(start, start + 6).filter(
+    historyRows = tracks.slice(start, start + 6).filter(
       (track) => Array.isArray(track) && track.length === 2 && track.every((value) => typeof value === "string")
     );
-    const snapshot = JSON.stringify(rows);
-    if (snapshot !== lastHistory) {
-      recent.replaceChildren(...rows.map(([title, artist]) => {
-        const item = document.createElement("li");
-        const track = document.createElement("strong");
-        if (title === "Do Nothing With Me") {
-          const link = document.createElement("a");
-          link.href = "https://sekor.eu.org/corpusant-riffusion/?id=0d158d08-9bb0-4b20-aefd-28cd0800c024";
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = title;
-          track.append(link);
-        } else {
-          track.textContent = title;
-        }
-        item.append(track);
-        if (artist) {
-          const byline = document.createElement("span");
-          byline.textContent = artist;
-          item.append(byline);
-        }
-        return item;
-      }));
-      lastHistory = snapshot;
-    }
-    empty.hidden = rows.length > 0;
+    renderHistory();
+    empty.hidden = historyRows.length > 0;
     empty.textContent = "No recently played tracks yet.";
   } catch {
     empty.textContent = "Recent tracks are temporarily unavailable.";
@@ -192,3 +230,4 @@ async function refresh() {
 }
 
 refresh();
+loadReplayIds();
