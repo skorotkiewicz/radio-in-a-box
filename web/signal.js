@@ -11,6 +11,11 @@ globalThis.radioSignal = (() => {
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const bands = 40;
+  const lowHz = 50;
+  const highHz = 11000;
+  const theme = getComputedStyle(canvas);
+  const trace = theme.getPropertyValue("--trace").trim();
+  const grid = theme.getPropertyValue("--grid").trim();
   let context, analyser, source, preparing, media, wave, freq, frame, lastFrame;
   let active = false;
 
@@ -18,14 +23,14 @@ globalThis.radioSignal = (() => {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
     canvas.hidden = true;
-    caption.textContent = "SIGNAL MONITOR";
+    caption.textContent = "Waiting for audio";
   }
 
   function show() {
     if (frame !== undefined || !analyser || !active || motion.matches || document.hidden || context.state !== "running") return;
     lastFrame = -Infinity;
     canvas.hidden = false;
-    caption.textContent = "WAVEFORM / SPECTRUM";
+    caption.textContent = "Waveform and spectrum";
     frame = requestAnimationFrame(draw);
   }
 
@@ -53,15 +58,11 @@ globalThis.radioSignal = (() => {
     const room = width - 2 * margin;
     const bottom = height * .88;
     const hzPerBin = context.sampleRate / analyser.fftSize;
-    const high = Math.min(11000, context.sampleRate / 2);
     const bandWidth = room / bands;
-    const spectrum = ctx.createLinearGradient(0, height * .48, 0, bottom);
-    spectrum.addColorStop(0, "#b3f3ff");
-    spectrum.addColorStop(1, "#7364e4");
-    ctx.fillStyle = spectrum;
+    ctx.fillStyle = trace;
     for (let b = 0; b < bands; b++) {
-      const first = Math.max(1, Math.floor(45 * (high / 45) ** (b / bands) / hzPerBin));
-      const end = Math.min(freq.length, Math.max(first + 1, Math.ceil(45 * (high / 45) ** ((b + 1) / bands) / hzPerBin)));
+      const first = Math.max(1, Math.floor(lowHz * (highHz / lowHz) ** (b / bands) / hzPerBin));
+      const end = Math.min(freq.length, Math.max(first + 1, Math.ceil(lowHz * (highHz / lowHz) ** ((b + 1) / bands) / hzPerBin)));
       let peak = 0;
       for (let i = first; i < end; i++) peak = Math.max(peak, freq[i]);
       const size = peak / 255 * height * .28;
@@ -69,7 +70,7 @@ globalThis.radioSignal = (() => {
     }
 
     const center = height * .36;
-    ctx.strokeStyle = "#ada6ed46";
+    ctx.strokeStyle = grid;
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 4]);
     ctx.beginPath();
@@ -78,10 +79,7 @@ globalThis.radioSignal = (() => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    const line = ctx.createLinearGradient(margin, 0, width - margin, 0);
-    line.addColorStop(0, "#baadff");
-    line.addColorStop(1, "#b4fbf7");
-    ctx.strokeStyle = line;
+    ctx.strokeStyle = trace;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     const count = Math.min(360, Math.max(2, Math.floor(room)));
