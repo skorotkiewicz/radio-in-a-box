@@ -7,9 +7,9 @@ const vm = require("node:vm");
 test("listener page handles live metadata and playback failures", async () => {
   const nodes = new Map();
   const document = {
-    createElement() {
+    createElement(tagName) {
       return {
-        children: [],
+        tagName, children: [],
         append(...children) { this.children.push(...children); },
       };
     },
@@ -159,4 +159,14 @@ test("listener page handles live metadata and playback failures", async () => {
   assert.equal(text("#track-title"), "Stream unavailable");
   assert.equal(text("#listeners"), "Live listeners: —");
   assert.equal(recent.children.length, 6);
+
+  history = { current: false, tracks: [["Do Nothing With Me", ""], ["Do Nothing With Me (V2)", ""]] };
+  await poll();
+  const link = recent.children[0].children[0].children[0];
+  assert.equal(link.tagName, "a");
+  assert.equal(link.textContent, "Do Nothing With Me");
+  assert.equal(link.href, "https://sekor.eu.org/corpusant-riffusion/?id=0d158d08-9bb0-4b20-aefd-28cd0800c024");
+  assert.equal(link.target, "_blank");
+  assert.equal(recent.children[1].children[0].textContent, "Do Nothing With Me (V2)");
+  assert.equal(recent.children[1].children[0].children.length, 0);
 });

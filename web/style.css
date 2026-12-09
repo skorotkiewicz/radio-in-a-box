@@ -75,6 +75,8 @@ audio { display: block; width: min(100%, 27rem); margin-top: 1rem; }
 #recent-tracks li { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: .2rem .8rem; padding: .67rem 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; font-size: .9rem; }
 #recent-tracks li:first-child { padding-top: 0; }
 #recent-tracks li > strong { font-weight: 660; }
+#recent-tracks a { color: var(--accent); text-underline-offset: .17em; }
+#recent-tracks a:hover { text-decoration-thickness: 2px; }
 #recent-tracks li > span { color: var(--muted); text-align: end; }
 
 @media (max-width: 640px) {

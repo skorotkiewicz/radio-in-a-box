@@ -111,7 +111,16 @@ async function refreshHistory() {
       recent.replaceChildren(...rows.map(([title, artist]) => {
         const item = document.createElement("li");
         const track = document.createElement("strong");
-        track.textContent = title;
+        if (title === "Do Nothing With Me") {
+          const link = document.createElement("a");
+          link.href = "https://sekor.eu.org/corpusant-riffusion/?id=0d158d08-9bb0-4b20-aefd-28cd0800c024";
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = title;
+          track.append(link);
+        } else {
+          track.textContent = title;
+        }
         item.append(track);
         if (artist) {
           const byline = document.createElement("span");
