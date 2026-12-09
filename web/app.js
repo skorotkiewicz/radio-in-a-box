@@ -114,6 +114,20 @@ function rememberTrack(title, artist) {
   lastTrack = { title, artist };
 }
 
+// Icecast may escape metadata before it reaches its JSON status feed.
+// Decode one layer of XML entities; render the result via textContent only.
+function metadataText(value) {
+  if (typeof value !== "string") return "";
+  const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+  return value.replace(/&(?:(amp|lt|gt|quot|apos)|#([0-9]+)|#[xX]([0-9a-fA-F]+));/g,
+    (entity, name, decimal, hex) => {
+      if (name) return entities[name];
+      const point = decimal === undefined ? Number.parseInt(hex, 16) : Number(decimal);
+      if (!(point > 0 && point <= 0x10ffff) || (point >= 0xd800 && point <= 0xdfff)) return entity;
+      return String.fromCodePoint(point);
+    });
+}
+
 async function refreshStation() {
   const status = document.querySelector("#broadcast-status");
   const title = document.querySelector("#track-title");
@@ -129,11 +143,11 @@ async function refreshStation() {
     status.textContent = "On air";
     status.classList.add("online");
     status.classList.remove("offline");
-    const name = source.server_name || "My Radio";
+    const name = metadataText(source.server_name) || "My Radio";
     document.querySelector("#station-name").textContent = name;
     document.title = `${name} · Live radio`;
-    const track = source.title || "";
-    const artist = source.artist || "";
+    const track = metadataText(source.title);
+    const artist = metadataText(source.artist);
     title.textContent = track || "Live stream";
     document.querySelector("#track-detail").textContent = artist;
     if (track && (artist || track !== name)) rememberTrack(track, artist);

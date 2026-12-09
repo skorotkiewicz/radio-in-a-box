@@ -120,10 +120,26 @@ test("listener page handles live metadata and playback failures", async () => {
   await click();
   assert.equal(text("#play-label"), "Pause radio");
 
+  source = {
+    ...source,
+    server_name: "Music &amp; More",
+    title: "The Clock&#8209;Shop of Tomorrow (V2)",
+    artist: "&#x1F3B9; &quot;Keys&quot; &apos;n&apos; Strings",
+  };
+  await poll();
+  assert.equal(text("#station-name"), "Music & More");
+  assert.equal(text("#track-title"), "The Clock\u2011Shop of Tomorrow (V2)");
+  assert.equal(text("#track-detail"), "🎹 \"Keys\" 'n' Strings");
+
+  source = { ...source, title: "&lt;b&gt;Literal&lt;/b&gt; &amp;#8209; &#x110000; &#xD800; &unknown;" };
+  await poll();
+  assert.equal(text("#track-title"), "<b>Literal</b> &#8209; &#x110000; &#xD800; &unknown;");
+  assert.equal(recent.children[0].children[0].textContent, "The Clock\u2011Shop of Tomorrow (V2)");
+
   source = [source];
   await poll();
   assert.equal(text("#broadcast-status"), "On air");
-  assert.equal(recent.children.length, 1);
+  assert.equal(recent.children.length, 3);
   source = undefined;
   await poll();
   assert.equal(text("#broadcast-status"), "Off air");
