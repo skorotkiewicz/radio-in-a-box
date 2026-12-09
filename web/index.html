@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f2eee5">
+  <meta name="theme-color" content="#0d0f18">
   <meta name="description" content="Listen to live radio and see what's playing.">
   <title>My Radio · Live radio</title>
+  <link rel="icon" type="image/svg+xml" href="/radio-mark.svg">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
@@ -17,14 +18,17 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span><strong id="station-name">My Radio</strong><small>INTERNET RADIO</small></span>
       </a>
+      <span class="masthead-center">LIVE BROADCAST</span>
       <a class="stream-link" id="stream-link" href="/radio.mp3">MP3 stream <span aria-hidden="true">↗</span></a>
     </header>
 
     <main>
       <div class="intro">
-        <p class="eyebrow"><span></span> THE LISTENING ROOM</p>
-        <h1>Tune <em>in.</em></h1>
-        <p>Pick up the live broadcast, right where it is.</p>
+        <div>
+          <p class="eyebrow"><span></span> THE LISTENING ROOM</p>
+          <h1>Radio, <em>right now.</em></h1>
+        </div>
+        <p>Tune in to the live broadcast.</p>
       </div>
       <section class="player" id="player" aria-label="Live radio player" tabindex="-1">
         <div class="player-header">
@@ -34,7 +38,7 @@
 
         <div class="deck">
           <div class="now-playing">
-            <p class="track-label">NOW PLAYING</p>
+            <p class="track-label"><i></i> NOW PLAYING</p>
             <h2 id="track-title" aria-live="polite">Waiting for the stream</h2>
             <p id="track-detail"></p>
             <button id="play-button" type="button" hidden>
@@ -43,8 +47,8 @@
             </button>
           </div>
           <div class="signal" aria-hidden="true">
-            <div class="signal-face"><div class="signal-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-            <span class="signal-caption">SIGNAL MONITOR</span>
+            <img class="signal-art" src="/signal.svg" width="440" height="300" alt="">
+            <div class="signal-meta"><span>LIVE SIGNAL</span><span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span></div>
           </div>
         </div>
 
@@ -64,13 +68,14 @@
         </audio>
       </section>
 
-      <section class="recent" id="recent" aria-labelledby="recent-heading" hidden>
+      <section class="recent" id="recent" aria-labelledby="recent-heading">
         <p class="eyebrow"><span></span> RECENT TRACKS</p>
         <h2 id="recent-heading">Earlier on air</h2>
+        <p id="recent-empty">Recent tracks will appear here as they play.</p>
         <ol id="recent-tracks"></ol>
       </section>
     </main>
-    <footer class="page-footer"><span><i></i> LIVE INTERNET RADIO</span><span>Play here or <a href="/radio.mp3">open the direct stream</a>.</span></footer>
+    <footer class="page-footer"><span>INDEPENDENT INTERNET RADIO</span><span>Play here or <a href="/radio.mp3">open the direct stream</a>.</span></footer>
   </div>
 </body>
 </html>
