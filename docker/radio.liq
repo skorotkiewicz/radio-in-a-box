@@ -20,14 +20,84 @@ def jingle_every() =
   end
 end
 
+# The shared volume belongs to Liquidsoap; nginx can only read the snapshot.
+# Store the in-progress song as well so a restart doesn't lose it.
+history_path = getenv("RADIO_HISTORY_PATH")
+history = ref([])
+current_song = ref(false)
+
+def save_history() =
+  if history_path != "" then
+    try
+      let json.stringify[compact=true] data = {current = !current_song, tracks = !history}
+      temp = history_path ^ ".tmp"
+      file.write(data=data, temp)
+      if not process.test("mv -f -- #{process.quote(temp)} #{process.quote(history_path)}") then
+        log.important(label="history", "Could not publish playback history")
+      end
+    catch err do
+      log.important(label="history", "Could not write playback history: #{err.message}")
+    end
+  end
+end
+
+def trim_history(limit, tracks) =
+  list.map(snd, list.filter(fun (pair) -> fst(pair) < limit, list.mapi(fun (i, track) -> (i, track), tracks)))
+end
+
+def load_history() =
+  if history_path != "" then
+    try
+      if file.exists(history_path) then
+        let json.parse (saved : {current : bool, tracks : [(string * string)]}?) = file.contents(history_path)
+        if null.defined(saved) then
+          history := trim_history(6, null.get(saved).tracks)
+        end
+      end
+    catch err do
+      log.important(label="history", "Could not read playback history: #{err.message}")
+    end
+    save_history()
+  end
+end
+
+def record_track(m) =
+  if history_path != "" then
+    if list.assoc(default="", "radio_history_song", m) == "true" then
+      title = string.trim(list.assoc(default="", "title", m))
+      filename = list.assoc(default="", "filename", m)
+      name = if title != "" then title else
+        base = list.last(default="", r/\//.split(filename))
+        ext = file.extension(base)
+        if base == "" then "Untitled track" else string.sub(base, start=0, length=string.length(base)-string.length(ext)) end
+      end
+      artist = list.assoc(default="", "artist", m)
+      history := trim_history(7, list.cons((name, artist), !history))
+      current_song := true
+      save_history()
+    elsif !current_song then
+      # The last song now counts as recent, even if a jingle is on the air.
+      current_song := false
+      history := trim_history(6, !history)
+      save_history()
+    end
+  end
+end
+
+load_history()
+
 # Queued and automatic songs both count. A playing jingle finishes before requests.
 songs = fallback(track_sensitive=false, [requests, library])
+songs = metadata.map(fun (_) -> [("radio_history_song", "true")], songs)
 rotation = rotate(weights=[
   {max(1, jingle_every())},
   {if jingle_every() > 0 and songs.is_ready() then 1 else 0 end}
 ], [songs, jingles])
 # Missing jingles do not block songs; an empty song library broadcasts silence.
 radio = fallback(track_sensitive=false, [rotation, blank()])
+radio.on_track(record_track)
+# Keep the internal marker out of the public stream metadata.
+radio = metadata.map(update=false, fun (m) -> list.filter(fun (item) -> fst(item) != "radio_history_song", m), radio)
 server.register(namespace="radio", description="Skip the current track.", "skip",
   fun (_) -> begin radio.skip(); "OK" end)
 

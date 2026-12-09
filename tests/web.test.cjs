@@ -19,7 +19,7 @@ test("listener page handles live metadata and playback failures", async () => {
         nodes.set(selector, {
           textContent: "", handlers: {},
           children: [],
-          prepend(child) { this.children.unshift(child); },
+          replaceChildren(...children) { this.children = children; },
           addEventListener(name, handler) { this.handlers[name] = handler; },
           classList: {
             add(name) { classes.add(name); },
@@ -47,6 +47,8 @@ test("listener page handles live metadata and playback failures", async () => {
   audio.pause = () => { audio.paused = true; };
   audio.load = () => {};
   let source = { listenurl: "http://icecast:8000/radio.mp3", server_name: "Test Station", title: "<b>Song</b>", artist: "Artist", listeners: 3 };
+  const sharedTracks = [["<i>Earlier song</i>", "Earlier Artist"]];
+  let history = { current: true, tracks: [["<b>Song</b>", "Artist"], ...sharedTracks] };
   const signalEvents = [];
   const radioSignal = {
     prepare(media) { assert.equal(media, audio); signalEvents.push("prepare"); },
@@ -57,7 +59,9 @@ test("listener page handles live metadata and playback failures", async () => {
   let pollDelay;
   const context = vm.createContext({
     document, URL, AbortSignal, radioSignal,
-    fetch: async () => ({ ok: true, json: async () => ({ icestats: { source } }) }),
+    fetch: async (url) => url === "/history.json"
+      ? { ok: history !== undefined, json: async () => history }
+      : { ok: true, json: async () => ({ icestats: { source } }) },
     setTimeout: (handler, delay) => { poll = handler; pollDelay = delay; },
   });
   vm.runInContext(fs.readFileSync(`${__dirname}/../web/app.js`, "utf8"), context);
@@ -71,6 +75,9 @@ test("listener page handles live metadata and playback failures", async () => {
   assert.equal(document.querySelector("#play-button").hidden, false);
   assert.equal(document.querySelector("#player-controls").hidden, false);
   assert.equal(audio.hidden, true);
+  const recent = document.querySelector("#recent-tracks");
+  assert.equal(document.querySelector("#recent-empty").hidden, true);
+  assert.deepEqual(recent.children.map(({ children }) => children.map(({ textContent }) => textContent)), [["<i>Earlier song</i>", "Earlier Artist"]]);
 
   const volume = document.querySelector("#volume");
   assert.equal(volume.value, 100);
@@ -88,16 +95,17 @@ test("listener page handles live metadata and playback failures", async () => {
   assert.equal(audio.muted, false);
 
   source = { ...source, title: "Test Station", artist: "" };
+  history = { ...history, current: false };
   await poll();
   assert.equal(text("#track-title"), "Test Station");
   assert.equal(text("#track-detail"), "");
+  assert.equal(recent.children[0].children[0].textContent, "<b>Song</b>");
   source = { ...source, title: "Back to music", artist: "Artist" };
+  history = { current: true, tracks: [["Back to music", "Artist"], ...history.tracks] };
   await poll();
   assert.equal(text("#track-title"), "Back to music");
   assert.equal(text("#track-detail"), "Artist");
-  const recent = document.querySelector("#recent-tracks");
-  assert.equal(document.querySelector("#recent-empty").hidden, true);
-  assert.deepEqual(recent.children.map(({ children }) => children.map(({ textContent }) => textContent)), [["<b>Song</b>", "Artist"]]);
+  assert.equal(recent.children[0].children[0].textContent, "<b>Song</b>");
 
   const click = document.querySelector("#play-button").handlers.click;
   await click();
@@ -134,15 +142,21 @@ test("listener page handles live metadata and playback failures", async () => {
   source = { ...source, title: "&lt;b&gt;Literal&lt;/b&gt; &amp;#8209; &#x110000; &#xD800; &unknown;" };
   await poll();
   assert.equal(text("#track-title"), "<b>Literal</b> &#8209; &#x110000; &#xD800; &unknown;");
-  assert.equal(recent.children[0].children[0].textContent, "The Clock\u2011Shop of Tomorrow (V2)");
+  assert.equal(recent.children[0].children[0].textContent, "<b>Song</b>");
 
   source = [source];
   await poll();
   assert.equal(text("#broadcast-status"), "On air");
-  assert.equal(recent.children.length, 3);
+  assert.equal(recent.children.length, 2);
+  history = undefined;
+  await poll();
+  assert.equal(text("#broadcast-status"), "On air");
+  assert.equal(recent.children.length, 2);
+  history = { current: false, tracks: Array.from({ length: 8 }, (_, i) => [`Previous ${i}`, ""]) };
   source = undefined;
   await poll();
   assert.equal(text("#broadcast-status"), "Off air");
   assert.equal(text("#track-title"), "Stream unavailable");
   assert.equal(text("#listeners"), "Live listeners: —");
+  assert.equal(recent.children.length, 6);
 });

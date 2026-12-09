@@ -1,4 +1,5 @@
 """Run after building the Liquidsoap image: python3 tests/jingles.py [engine image]."""
+import json
 import pathlib
 import re
 import subprocess
@@ -14,6 +15,10 @@ jingles = music / "jingles"
 jingles.mkdir(parents=True)
 music.chmod(0o755)
 jingles.chmod(0o755)
+history_dir = root / "history"
+history_dir.mkdir(mode=0o777)
+history_dir.chmod(0o777)
+snapshot = history_dir / "history.json"
 
 # Tiny valid WAVs need no ffmpeg or test framework.
 for name in ["song1", "song2", "queued", "jingle1", "jingle2"]:
@@ -42,6 +47,7 @@ played = ref(0)
 def check_track(metadata) =
   title = list.assoc(default="", "title", metadata)
   if title != "" then
+    if list.assoc(default="", "radio_history_song", metadata) != "" then exit(2) end
     print("CHECK " ^ title ^ "|" ^ list.assoc(default="ABSENT", "artist", metadata))
     played := !played + 1
     # Test-only exit: do not join the streaming thread from its own callback.
@@ -59,6 +65,7 @@ for every, available, expected in [
     (0, True, [False] * 6),
     (2, False, [False] * 6),
 ]:
+    before = json.loads(snapshot.read_text())["tracks"] if snapshot.exists() else []
     (jingles / "every.txt").write_text(f"{every}\n")
     (jingles / "playlist.m3u").write_text(jingle_playlist if available else "#EXTM3U\n")
     for path in [music / "playlist.m3u", jingles / "playlist.m3u", jingles / "every.txt"]:
@@ -66,6 +73,8 @@ for every, available, expected in [
     result = subprocess.run([
         engine, "run", "--rm", "--network", "none", "--read-only", "--tmpfs", "/tmp",
         "--env", f"STATION_NAME={station_name}",
+        "--env", "RADIO_HISTORY_PATH=/history/history.json",
+        "--volume", f"{history_dir}:/history",
         "--volume", f"{music}:/music:ro", "--volume", f"{script}:/etc/check.liq:ro",
         "--entrypoint", "liquidsoap", image, "/etc/check.liq",
     ], capture_output=True, text=True, timeout=30)
@@ -75,6 +84,10 @@ for every, available, expected in [
     assert [title == station_name for title, artist in tracks] == expected, tracks
     assert all(artist == ("ABSENT" if title == station_name else "Song Artist") for title, artist in tracks), tracks
     assert any(title == "Song queued" for title, artist in tracks), tracks
+    current = not expected[-1]
+    actual = json.loads(snapshot.read_text())
+    songs = [[title, artist] for title, artist in reversed(tracks) if title != station_name]
+    assert actual == {"current": current, "tracks": (songs + before)[: 6 + int(current)]}, actual
     print(f"PASS: every={every}, jingles available={available}: {tracks}")
 
 print(f"Test audio retained at {root}")

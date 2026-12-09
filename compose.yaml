@@ -28,9 +28,11 @@ services:
     environment:
       ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:?Run radio init first}
       STATION_NAME: ${STATION_NAME:-My Radio}
+      RADIO_HISTORY_PATH: /var/lib/radio/history.json
     volumes:
       - ./music:/music:ro
       - ./docker/radio.liq:/etc/radio.liq:ro
+      - history:/var/lib/radio
     depends_on:
       icecast:
         condition: service_healthy
@@ -55,6 +57,7 @@ services:
     volumes:
       - ./web:/usr/share/nginx/html:ro
       - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - history:/var/lib/radio:ro
     ports:
       - "${RADIO_BIND:-127.0.0.1}:${RADIO_PORT:-8080}:8080"
     depends_on:
@@ -71,3 +74,6 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+volumes:
+  history:

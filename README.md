@@ -88,6 +88,20 @@ A playing jingle finishes before queued songs begin. Missing jingles are skipped
 without any ready songs the stream stays silent. The rotation counter resets on
 restart; interval changes take effect at subsequent track boundaries.
 
+## Recently played
+
+The station records songs as they go on air, so listeners see the same last six
+songs even when opening the page after they've played. The current song stays
+in Now playing; during a jingle the preceding song moves into the history.
+Jingles and silence are not recorded. Queued songs are included.
+
+To upgrade an existing station, run `radio restart` from the updated checkout
+(or `docker compose up -d --build --force-recreate --wait`). This adds a Docker
+volume named `history` within your Compose project, so dev and production keep
+separate lists. History starts when you upgrade, survives ordinary restarts
+and `docker compose down`, and is deleted by `docker compose down -v`.
+The listener page reads `/history.json` from the same origin as the stream.
+
 ## Station settings
 
 `radio init` creates `.env` with three independent random passwords. It never

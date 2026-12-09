@@ -7,7 +7,7 @@ const volume = document.querySelector("#volume");
 const mute = document.querySelector("#mute-button");
 const copy = document.querySelector("#copy-button");
 const recent = document.querySelector("#recent-tracks");
-let lastTrack;
+let lastHistory;
 
 function syncPlayback() {
   const playing = !audio.paused && !audio.error;
@@ -95,23 +95,38 @@ button.hidden = false;
 document.querySelector("#player-controls").hidden = false;
 audio.hidden = true;
 
-function rememberTrack(title, artist) {
-  if (lastTrack?.title === title && lastTrack.artist === artist) return;
-  if (lastTrack) {
-    const item = document.createElement("li");
-    const track = document.createElement("strong");
-    track.textContent = lastTrack.title;
-    item.append(track);
-    if (lastTrack.artist) {
-      const byline = document.createElement("span");
-      byline.textContent = lastTrack.artist;
-      item.append(byline);
+async function refreshHistory() {
+  const empty = document.querySelector("#recent-empty");
+  try {
+    const response = await fetch("/history.json", { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error("History unavailable");
+    const { current, tracks } = await response.json();
+    if (typeof current !== "boolean" || !Array.isArray(tracks)) throw new Error("Invalid history");
+    const start = current ? 1 : 0;
+    const rows = tracks.slice(start, start + 6).filter(
+      (track) => Array.isArray(track) && track.length === 2 && track.every((value) => typeof value === "string")
+    );
+    const snapshot = JSON.stringify(rows);
+    if (snapshot !== lastHistory) {
+      recent.replaceChildren(...rows.map(([title, artist]) => {
+        const item = document.createElement("li");
+        const track = document.createElement("strong");
+        track.textContent = title;
+        item.append(track);
+        if (artist) {
+          const byline = document.createElement("span");
+          byline.textContent = artist;
+          item.append(byline);
+        }
+        return item;
+      }));
+      lastHistory = snapshot;
     }
-    recent.prepend(item);
-    if (recent.children.length > 6) recent.lastElementChild.remove();
-    document.querySelector("#recent-empty").hidden = true;
+    empty.hidden = rows.length > 0;
+    empty.textContent = "No recently played tracks yet.";
+  } catch {
+    empty.textContent = "Recent tracks are temporarily unavailable.";
   }
-  lastTrack = { title, artist };
 }
 
 // Icecast may escape metadata before it reaches its JSON status feed.
@@ -150,7 +165,6 @@ async function refreshStation() {
     const artist = metadataText(source.artist);
     title.textContent = track || "Live stream";
     document.querySelector("#track-detail").textContent = artist;
-    if (track && (artist || track !== name)) rememberTrack(track, artist);
     const listeners = Number(source.listeners);
     document.querySelector("#listeners").textContent = `Live listeners: ${Number.isFinite(listeners) ? listeners : "—"}`;
   } catch {
@@ -160,9 +174,12 @@ async function refreshStation() {
     title.textContent = "Stream unavailable";
     document.querySelector("#track-detail").textContent = "Try again in a moment.";
     document.querySelector("#listeners").textContent = "Live listeners: —";
-  } finally {
-    setTimeout(refreshStation, 15000);
   }
 }
 
-refreshStation();
+async function refresh() {
+  await Promise.all([refreshStation(), refreshHistory()]);
+  setTimeout(refresh, 15000);
+}
+
+refresh();
