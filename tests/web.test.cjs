@@ -62,6 +62,9 @@ test("listener page handles live metadata and playback failures", async () => {
   assert.equal(text("#listeners"), "Live listeners: 3");
   assert.equal(text("#broadcast-status"), "On air");
   assert.equal(pollDelay, 15000);
+  assert.equal(document.querySelector("#play-button").hidden, false);
+  assert.equal(document.querySelector("#player-controls").hidden, false);
+  assert.equal(audio.hidden, true);
 
   const volume = document.querySelector("#volume");
   assert.equal(volume.value, 100);
@@ -87,6 +90,7 @@ test("listener page handles live metadata and playback failures", async () => {
   assert.equal(text("#track-title"), "Back to music");
   assert.equal(text("#track-detail"), "Artist");
   const recent = document.querySelector("#recent-tracks");
+  assert.equal(document.querySelector("#recent-empty").hidden, true);
   assert.deepEqual(recent.children.map(({ children }) => children.map(({ textContent }) => textContent)), [["<b>Song</b>", "Artist"]]);
 
   const click = document.querySelector("#play-button").handlers.click;
