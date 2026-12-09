@@ -8,6 +8,7 @@
   <title>My Radio · Live radio</title>
   <link rel="icon" type="image/svg+xml" href="/radio-mark.svg">
   <link rel="stylesheet" href="/style.css">
+  <script src="/signal.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -47,8 +48,11 @@
             </button>
           </div>
           <div class="signal" aria-hidden="true">
-            <img class="signal-art" src="/signal.svg" width="440" height="300" alt="">
-            <div class="signal-meta"><span>LIVE SIGNAL</span><span class="signal-bars"><i></i><i></i><i></i><i></i><i></i></span></div>
+            <div class="signal-display">
+              <img class="signal-art" src="/signal.svg" width="440" height="300" alt="">
+              <canvas id="signal-scope" class="signal-scope" hidden></canvas>
+            </div>
+            <div class="signal-meta"><span id="signal-caption">SIGNAL MONITOR</span><span class="scope-led"></span></div>
           </div>
         </div>
 

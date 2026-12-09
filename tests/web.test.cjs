@@ -47,10 +47,16 @@ test("listener page handles live metadata and playback failures", async () => {
   audio.pause = () => { audio.paused = true; };
   audio.load = () => {};
   let source = { listenurl: "http://icecast:8000/radio.mp3", server_name: "Test Station", title: "<b>Song</b>", artist: "Artist", listeners: 3 };
+  const signalEvents = [];
+  const radioSignal = {
+    prepare(media) { assert.equal(media, audio); signalEvents.push("prepare"); },
+    start() { signalEvents.push("start"); },
+    stop() { signalEvents.push("stop"); },
+  };
   let poll;
   let pollDelay;
   const context = vm.createContext({
-    document, URL, AbortSignal,
+    document, URL, AbortSignal, radioSignal,
     fetch: async () => ({ ok: true, json: async () => ({ icestats: { source } }) }),
     setTimeout: (handler, delay) => { poll = handler; pollDelay = delay; },
   });
@@ -96,10 +102,12 @@ test("listener page handles live metadata and playback failures", async () => {
   const click = document.querySelector("#play-button").handlers.click;
   await click();
   assert.equal(audio.src, "/radio.mp3");
+  assert.deepEqual(signalEvents, ["prepare", "start"]);
   assert.equal(text("#play-label"), "Pause radio");
   assert.equal(text("#player-message"), "");
   audio.handlers.waiting();
   assert.equal(text("#player-message"), "Buffering…");
+  assert.equal(signalEvents.at(-1), "stop");
   await click();
   assert.equal(audio.paused, true);
   assert.equal(text("#play-label"), "Listen live");

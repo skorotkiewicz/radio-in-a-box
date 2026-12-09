@@ -60,17 +60,13 @@ button { cursor: pointer; }
 #play-button:hover { background: #ddd4ff; }
 .play-disc { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink); color: var(--accent); font-size: .74rem; }
 .signal { overflow: hidden; border: 1px solid #9188df46; border-radius: .8rem; background: #14142a; }
+.signal-display { position: relative; }
 .signal-art { display: block; width: 100%; height: auto; max-height: 16rem; object-fit: cover; }
+.signal-scope { position: absolute; inset: 0; width: 100%; height: 100%; }
+.signal:has(.signal-scope:not([hidden])) .signal-art { opacity: .14; }
 .signal-meta { display: flex; justify-content: space-between; align-items: center; gap: .45rem; min-height: 2rem; padding: .35rem .62rem; color: var(--muted); border-top: 1px solid var(--line); }
-.signal-bars { display: flex; align-items: end; gap: 2px; height: .72rem; color: var(--accent); }
-.signal-bars i { width: 2px; height: 35%; background: currentColor; border-radius: 2px; }
-.signal-bars i:nth-child(2n) { height: 62%; }
-.signal-bars i:nth-child(3) { height: 100%; }
-.playing .signal-bars { color: var(--green); }
-.playing .signal-bars i { animation: level .65s ease-in-out infinite alternate; }
-.playing .signal-bars i:nth-child(2n) { animation-delay: -.3s; }
-.playing .signal-bars i:nth-child(3n) { animation-delay: -.5s; }
-@keyframes level { from { transform: scaleY(.42); opacity: .64; } to { transform: scaleY(1); opacity: 1; } }
+.scope-led { width: .44rem; height: .44rem; border-radius: 50%; background: var(--muted); opacity: .55; }
+.signal:has(.signal-scope:not([hidden])) .scope-led { background: var(--green); opacity: 1; box-shadow: 0 0 .55rem #84ecd17a; }
 .player-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .8rem; padding-top: .9rem; border-top: 1px solid var(--line); }
 .player-controls button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.55rem; padding: .35rem .7rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--text); background: #d3cbff0c; font-size: .79rem; font-weight: 625; }
 .player-controls button:hover { background: #d3cbff22; }
@@ -105,4 +101,3 @@ audio { display: block; width: min(100%, 27rem); margin-top: .9rem; }
   .signal-meta > span:first-child { display: none; }
   .signal-meta { justify-content: center; min-height: 1.3rem; }
 }
-@media (prefers-reduced-motion: reduce) { .playing .signal-bars i { animation: none; } }

@@ -1,7 +1,6 @@
 "use strict";
 
 const audio = document.querySelector("#audio");
-const player = document.querySelector("#player");
 const button = document.querySelector("#play-button");
 const message = document.querySelector("#player-message");
 const volume = document.querySelector("#volume");
@@ -17,7 +16,7 @@ function syncPlayback() {
 }
 
 function syncPause() {
-  player.classList.remove("playing");
+  globalThis.radioSignal?.stop();
   message.textContent = "";
   syncPlayback();
 }
@@ -32,6 +31,7 @@ button.addEventListener("click", async () => {
   // Reconnect at the live edge instead of replaying a paused buffer.
   audio.src = "/radio.mp3";
   message.textContent = "Connecting to the stream…";
+  globalThis.radioSignal?.prepare(audio);
   try {
     await audio.play();
   } catch (error) {
@@ -44,16 +44,17 @@ button.addEventListener("click", async () => {
 
 audio.addEventListener("play", syncPlayback);
 audio.addEventListener("pause", syncPause);
+audio.addEventListener("ended", syncPause);
 audio.addEventListener("playing", () => {
-  player.classList.add("playing");
+  globalThis.radioSignal?.start();
   message.textContent = "";
 });
 audio.addEventListener("waiting", () => {
-  player.classList.remove("playing");
+  globalThis.radioSignal?.stop();
   message.textContent = "Buffering…";
 });
 audio.addEventListener("error", () => {
-  player.classList.remove("playing");
+  globalThis.radioSignal?.stop();
   message.textContent = "Stream disconnected. Press Listen live to reconnect.";
   syncPlayback();
 });
