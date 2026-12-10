@@ -4,6 +4,8 @@ A self-hosted radio station: Icecast streams MP3, Liquidsoap rotates your music,
 a Rust CLI manages it, and a lightweight webpage lets people listen.
 The listener page has no frontend build step.
 
+![Radio player showing the current track, live waveform and spectrum, and recently played songs](radio.png)
+
 ## Start
 
 Install Docker with Compose v2 (supporting `up --wait`) and Rust, then run from
