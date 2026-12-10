@@ -9,6 +9,33 @@ globalThis.radioSignal = (() => {
   const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!ctx || !caption || !AudioContext) return;
 
+  const panel = document.querySelector("#signal-panel");
+  const fullscreen = document.querySelector("#signal-fullscreen");
+  const fullscreenMessage = document.querySelector("#signal-message");
+  const canFullscreen = document.fullscreenEnabled && panel?.requestFullscreen && document.exitFullscreen && fullscreen;
+
+  function syncFullscreen() {
+    if (!canFullscreen) return;
+    const expanded = document.fullscreenElement === panel;
+    fullscreen.hidden = canvas.hidden && !expanded;
+    const label = expanded ? "Exit fullscreen" : "Fullscreen audio monitor";
+    fullscreen.setAttribute("aria-label", label);
+    fullscreen.title = label;
+  }
+
+  if (canFullscreen) {
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    fullscreen.addEventListener("click", async () => {
+      fullscreenMessage.textContent = "";
+      try {
+        if (document.fullscreenElement === panel) await document.exitFullscreen();
+        else await panel.requestFullscreen();
+      } catch {
+        fullscreenMessage.textContent = "Couldn’t change fullscreen mode.";
+      }
+    });
+  }
+
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const bands = 40;
   const lowHz = 50;
@@ -23,6 +50,7 @@ globalThis.radioSignal = (() => {
     if (frame !== undefined) cancelAnimationFrame(frame);
     frame = undefined;
     canvas.hidden = true;
+    syncFullscreen();
     caption.textContent = "Waiting for audio";
   }
 
@@ -30,6 +58,7 @@ globalThis.radioSignal = (() => {
     if (frame !== undefined || !analyser || !active || motion.matches || document.hidden || context.state !== "running") return;
     lastFrame = -Infinity;
     canvas.hidden = false;
+    syncFullscreen();
     caption.textContent = "Waveform and spectrum";
     frame = requestAnimationFrame(draw);
   }

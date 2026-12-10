@@ -41,14 +41,22 @@
             </audio>
             <p class="player-message" id="player-message" role="status"></p>
           </div>
-          <div class="signal" aria-hidden="true">
-            <div class="signal-header"><strong>Audio monitor</strong><span id="signal-caption">Waiting for audio</span></div>
-            <div class="signal-display">
+          <section class="signal" id="signal-panel" aria-labelledby="signal-heading">
+            <div class="signal-header">
+              <strong id="signal-heading">Audio monitor</strong>
+              <span id="signal-caption">Waiting for audio</span>
+              <button id="signal-fullscreen" type="button" title="Fullscreen audio monitor" aria-label="Fullscreen audio monitor" hidden>
+                <svg class="expand-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+                <svg class="collapse-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4V4m12 4h-4V4M8 20v-4H4m12 4v-4h4"/></svg>
+              </button>
+            </div>
+            <div class="signal-display" aria-hidden="true">
               <div class="signal-axis"></div>
               <canvas id="signal-scope" class="signal-scope" hidden></canvas>
             </div>
-            <div class="signal-scale"><span>50 Hz</span><span>1 kHz</span><span>11 kHz</span></div>
-          </div>
+            <div class="signal-scale" aria-hidden="true"><span>50 Hz</span><span>1 kHz</span><span>11 kHz</span></div>
+            <p class="player-message" id="signal-message" role="status"></p>
+          </section>
         </div>
 
         <div class="player-bar">
