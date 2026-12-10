@@ -7,7 +7,7 @@ const volume = document.querySelector("#volume");
 const mute = document.querySelector("#mute-button");
 const copy = document.querySelector("#copy-button");
 const recent = document.querySelector("#recent-tracks");
-const archiveUrl = "https://sekor.eu.org/corpusant-riffusion/";
+let archiveUrl;
 const clipId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 let lastHistory;
 let historyRows = null;
@@ -105,7 +105,15 @@ function titleKey(title) {
 
 async function loadReplayIds() {
   try {
-    const response = await fetch(new URL("songs.json", archiveUrl).href, {
+    const config = await fetch("/replay-config.json", { signal: AbortSignal.timeout(3000) });
+    if (!config.ok) return;
+    const { archiveUrl: configuredUrl } = await config.json();
+    if (typeof configuredUrl !== "string") return;
+    const archive = new URL(configuredUrl);
+    if (archive.protocol !== "https:" || archive.username || archive.password || archive.search || archive.hash) return;
+    if (!archive.pathname.endsWith("/")) archive.pathname += "/";
+
+    const response = await fetch(new URL("songs.json", archive).href, {
       credentials: "omit", signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return;
@@ -121,6 +129,7 @@ async function loadReplayIds() {
         ? clip.id : null;
       index.set(key, index.has(key) ? null : id);
     }
+    archiveUrl = archive.href;
     replayIds = index;
     renderHistory();
   } catch {

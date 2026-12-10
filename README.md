@@ -113,12 +113,28 @@ separate lists. History starts when you upgrade, survives ordinary restarts
 and `docker compose down`, and is deleted by `docker compose down -v`.
 The listener page reads `/history.json` from the same origin as the stream.
 
-Recent titles that uniquely match a public song in Sleeve Notes open that
-song in a new tab. The browser reads the published catalog once per page load,
-separately from history. Missing, ambiguous, and non-public matches remain
-plain text. To enable the links on an existing deployment, update the web
-files and reload nginx (`docker compose exec web nginx -s reload`), so the
-browser policy allows the catalog request.
+### Optional: link to a [Sleeve Notes](https://github.com/skorotkiewicz/corpusant-riffusion) archive
+
+Replay links are off by default. Recently played works without them, and no
+external archive is contacted. To enable links for your station:
+
+1. Create `web/replay-config.json` with the public HTTPS URL
+   of your own Sleeve Notes viewer, for example:
+
+   ```json
+   {"archiveUrl": "https://music.example.org/sleeve-notes/"}
+   ```
+
+2. In your deployment's `docker/nginx.conf`, allow **only the catalog URL** in
+   `connect-src`, e.g. `connect-src 'self' https://music.example.org/sleeve-notes/songs.json;`.
+   The archive must allow cross-origin reads of `songs.json` from your radio.
+3. Deploy the files, run `docker compose exec web nginx -s reload`, and refresh
+   the player. To turn links off, remove `web/replay-config.json` and restore
+   `connect-src 'self';` in your nginx policy.
+
+Only titles that uniquely match public catalog entries link out. Unknown,
+ambiguous, and non-public titles remain plain text. The archive is not needed
+for streaming or shared station history.
 
 ## Station settings
 

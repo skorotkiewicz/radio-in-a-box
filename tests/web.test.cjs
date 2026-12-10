@@ -3,8 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-// One DOM-free check for metadata, offline state, and reconnect controls.
-test("listener page handles live metadata and playback failures", async () => {
+async function checkListener(archiveUrl) {
   const nodes = new Map();
   const document = {
     createElement(tagName) {
@@ -60,12 +59,14 @@ test("listener page handles live metadata and playback failures", async () => {
   let finishCatalog;
   const catalog = new Promise((resolve) => { finishCatalog = resolve; });
   let catalogRequests = 0;
+  const archive = "https://music.example.org/sleeve-notes/";
   let poll;
   let pollDelay;
   const context = vm.createContext({
     document, URL, AbortSignal, radioSignal,
     fetch: async (url, options) => {
-      if (url === "https://sekor.eu.org/corpusant-riffusion/songs.json") {
+      if (url === "/replay-config.json") return { ok: archiveUrl !== undefined, json: async () => ({ archiveUrl }) };
+      if (url === `${archive}songs.json`) {
         catalogRequests++;
         assert.equal(options.credentials, "omit");
         return catalog;
@@ -179,6 +180,11 @@ test("listener page handles live metadata and playback failures", async () => {
   await poll();
   assert.equal(recent.children[0].children[0].textContent, "Do Nothing With Me");
   assert.equal(recent.children[1].children[0].textContent, "Wrong Side of Zero");
+  if (archiveUrl !== archive.slice(0, -1)) {
+    assert.equal(catalogRequests, 0);
+    assert.equal(recent.children[0].children[0].children.length, 0);
+    return;
+  }
   finishCatalog({ ok: true, json: async () => ({ clips: [
     { title: "Do Nothing With Me", id: firstId, privacy: "public" },
     { title: "Wrong Side of Zero ", id: secondId, privacy: "public" },
@@ -192,7 +198,7 @@ test("listener page handles live metadata and playback failures", async () => {
     const link = recent.children[i].children[0].children[0];
     assert.equal(link.tagName, "a");
     assert.equal(link.textContent, history.tracks[i][0]);
-    assert.equal(link.href, `https://sekor.eu.org/corpusant-riffusion/?id=${id}`);
+    assert.equal(link.href, `${archive}?id=${id}`);
     assert.equal(link.target, "_blank");
     assert.equal(link.rel, "noopener noreferrer");
   }
@@ -203,4 +209,8 @@ test("listener page handles live metadata and playback failures", async () => {
   }
   await poll();
   assert.equal(catalogRequests, 1);
-});
+}
+
+test("listener handles playback and history without contacting an archive by default", () => checkListener());
+test("listener adds replay links only when configured", () => checkListener("https://music.example.org/sleeve-notes"));
+test("listener rejects non-HTTPS archive configuration", () => checkListener("http://music.example.org/sleeve-notes/"));
